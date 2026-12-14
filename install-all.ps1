@@ -51,6 +51,7 @@ $ALL_SKILLS = @(
   @{name="timem-coding-memory"; path="dist/standalone/timem-coding-memory"}
   @{name="timem-general-memory"; path="dist/standalone/timem-general-memory"}
   @{name="timem-writing-memory"; path="skills/timem-writing-memory"}
+  @{name="timem-project-memory"; path="skills/timem-project-memory"}
   @{name="timem-knowledge"; path="skills/timem-knowledge"}
   @{name="timem-rule-learning"; path="skills/timem-rule-learning"}
 )

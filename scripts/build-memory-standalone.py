@@ -309,6 +309,12 @@ def build() -> None:
         raise SystemExit(f"Missing source skill: {SRC}")
 
     copy_full_package()
+    # Ship the personal project memory workflow as a reference of the full memory skill package.
+    project_skill = ROOT / "skills" / "timem-project-memory" / "SKILL.md"
+    if project_skill.is_file():
+        _, project_body = _split_frontmatter(project_skill.read_text(encoding="utf-8"))
+        (DIST_FULL / "references").mkdir(parents=True, exist_ok=True)
+        (DIST_FULL / "references" / "project-memory.md").write_text(project_body.strip() + "\n", encoding="utf-8", newline="\n")
     print(f"Wrote full package: {DIST_FULL.relative_to(ROOT)}")
     if not (DIST_FULL / "assets" / "agents-snippet.md").is_file():
         raise SystemExit("Full package missing assets/agents-snippet.md")
