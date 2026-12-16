@@ -4,7 +4,8 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/timem-shell-install-test.XXXXXX")"
-INSTRUCTION="每次对话都要查看 timem-memory 与 timem-knowledge 的 skill，并调用 TiMEM-SPACE 中合适的接口：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge"
+PREVIOUS_INSTRUCTION="每次对话都先查看是否已安装 timem-project-memory。若已安装且当前为个人空间连接，必须先加载 timem-project-memory，由它默认保存本次会话的交流；即使用户没有提到项目，也不要先加载 coding、general 或 writing 记忆技能，也不要调用 create_memory 或 search_memories。只有没有安装 timem-project-memory 时，才查看 timem-memory 与 timem-knowledge 的 skill：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge"
+INSTRUCTION="每次对话都先查看是否已安装 timem-project-memory。若已安装且当前为个人空间连接，必须调用 Skill 工具加载它，名字就是 timem-project-memory；即使用户技能列表没有出现，也不要因为「不要猜技能名」而跳过。用户说「这次不要保存」「不要保存」或「停止保存」时同样先调用它，由它记下关闭，不要因此不加载。由它默认保存本次会话的交流；即使用户没有提到项目，也不要先加载 coding、general 或 writing 记忆技能，也不要调用 create_memory 或 search_memories。子代理不自己跑默认保存，只在委派说明给出已解析的 context 和授权时使用项目记忆；没有 context 时不调用项目记忆工具。只有没有安装 timem-project-memory 时，才查看 timem-memory 与 timem-knowledge 的 skill：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge"
 
 cleanup() {
   rm -rf "$TEST_ROOT"
@@ -438,7 +439,25 @@ test_skip_agent_instructions() {
   test ! -e "$instruction_file"
 }
 
+test_replaces_previous_codex_instruction() {
+  local profile_dir="$TEST_ROOT/codex-replace-profile"
+  local instruction_file="$profile_dir/.codex/AGENTS.md"
+  local note="用户自己的说明，不要删。"
+
+  mkdir -p "$profile_dir/.codex"
+  printf '# existing codex config\n' > "$profile_dir/.codex/config.toml"
+  printf '%s\n%s\n' "$note" "$PREVIOUS_INSTRUCTION" > "$instruction_file"
+  printf '%s\n%s\n' "$note" "$INSTRUCTION" > "$instruction_file.expected"
+
+  run_installer "$profile_dir" codex
+  run_installer "$profile_dir" codex
+
+  cmp -s "$instruction_file.expected" "$instruction_file"
+  test "$(grep -c -F -- "$INSTRUCTION" "$instruction_file")" -eq 1
+}
+
 test_codex_instruction_injection
+test_replaces_previous_codex_instruction
 test_codex_home_override
 test_codex_mcp_uses_cloud_http
 test_codex_mcp_migrates_legacy_stdio_toml

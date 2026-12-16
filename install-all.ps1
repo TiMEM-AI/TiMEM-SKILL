@@ -24,7 +24,8 @@ $ErrorActionPreference = "Stop"
 $TIMEM_COS_BASE_URL = "https://careerfun-1257357192.cos.ap-beijing.myqcloud.com"
 $TIMEM_CLOUD_URL = "https://api.space.timem.cloud/mcp/"
 $TIMEM_SERVER_NAME = "TiMEM-SPACE"
-$TIMEM_AGENT_INSTRUCTION = "每次对话都要查看 timem-memory 与 timem-knowledge 的 skill，并调用 TiMEM-SPACE 中合适的接口：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge"
+$TIMEM_AGENT_INSTRUCTION = "每次对话都先查看是否已安装 timem-project-memory。若已安装且当前为个人空间连接，必须调用 Skill 工具加载它，名字就是 timem-project-memory；即使用户技能列表没有出现，也不要因为「不要猜技能名」而跳过。用户说「这次不要保存」「不要保存」或「停止保存」时同样先调用它，由它记下关闭，不要因此不加载。由它默认保存本次会话的交流；即使用户没有提到项目，也不要先加载 coding、general 或 writing 记忆技能，也不要调用 create_memory 或 search_memories。子代理不自己跑默认保存，只在委派说明给出已解析的 context 和授权时使用项目记忆；没有 context 时不调用项目记忆工具。只有没有安装 timem-project-memory 时，才查看 timem-memory 与 timem-knowledge 的 skill：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge"
+$TIMEM_PREVIOUS_AGENT_INSTRUCTION = "每次对话都先查看是否已安装 timem-project-memory。若已安装且当前为个人空间连接，必须先加载 timem-project-memory，由它默认保存本次会话的交流；即使用户没有提到项目，也不要先加载 coding、general 或 writing 记忆技能，也不要调用 create_memory 或 search_memories。只有没有安装 timem-project-memory 时，才查看 timem-memory 与 timem-knowledge 的 skill：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge"
 $TIMEM_INSTRUCTION_MARKERS = @("TiMEM-SPACE", "太忆空间", "timem-memory")
 $CODEX_CONFIG_PATH = if ([string]::IsNullOrWhiteSpace($env:CODEX_HOME)) { "$env:USERPROFILE\.codex" } else { $env:CODEX_HOME }
 $QODER_CONFIG_PATH = if ([string]::IsNullOrWhiteSpace($env:QODER_CONFIG_DIR)) { "$env:USERPROFILE\.qoder" } else { $env:QODER_CONFIG_DIR }
@@ -366,6 +367,27 @@ function Get-AgentInstructionDirectories($agent) {
   return @([string]$agent.configDir)
 }
 
+function Update-TiMEMInstructionContent([string]$existingContent) {
+  if ([string]::IsNullOrEmpty($existingContent)) {
+    return @{ Action = "Append"; Content = $existingContent }
+  }
+  if ($existingContent.Contains($TIMEM_AGENT_INSTRUCTION)) {
+    return @{ Action = "Current"; Content = $existingContent }
+  }
+  if ($existingContent.Contains($TIMEM_PREVIOUS_AGENT_INSTRUCTION)) {
+    return @{
+      Action = "Replaced"
+      Content = $existingContent.Replace($TIMEM_PREVIOUS_AGENT_INSTRUCTION, $TIMEM_AGENT_INSTRUCTION)
+    }
+  }
+  foreach ($marker in $TIMEM_INSTRUCTION_MARKERS) {
+    if ($existingContent.IndexOf($marker, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+      return @{ Action = "Custom"; Content = $existingContent }
+    }
+  }
+  return @{ Action = "Append"; Content = $existingContent }
+}
+
 function New-CursorUserRuleContent {
   return (@(
     "---"
@@ -388,11 +410,19 @@ function Ensure-CursorUserRule($agent) {
     }
 
     $existingContent = if (Test-Path -LiteralPath $instructionPath) { [IO.File]::ReadAllText($instructionPath) } else { "" }
-    foreach ($marker in $TIMEM_INSTRUCTION_MARKERS) {
-      if ($existingContent.IndexOf($marker, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
-        Info "Cursor User Rule 已包含 TiMEM 标记: $instructionPath"
-        return $true
-      }
+    $settled = Update-TiMEMInstructionContent $existingContent
+    if ($settled.Action -eq "Current") {
+      Info "Cursor User Rule 已是当前 TiMEM 指令: $instructionPath"
+      return $true
+    }
+    if ($settled.Action -eq "Custom") {
+      Info "Cursor User Rule 含有自定义 TiMEM 标记，保留原文件: $instructionPath"
+      return $true
+    }
+    if ($settled.Action -eq "Replaced") {
+      Write-Utf8NoBom $instructionPath $settled.Content
+      Success "已替换旧 TiMEM 指令: $instructionPath"
+      return $true
     }
 
     if ([string]::IsNullOrEmpty($existingContent)) {
@@ -425,11 +455,19 @@ function Ensure-TraeUserRule($agent) {
     }
 
     $existingContent = if (Test-Path -LiteralPath $instructionPath) { [IO.File]::ReadAllText($instructionPath) } else { "" }
-    foreach ($marker in $TIMEM_INSTRUCTION_MARKERS) {
-      if ($existingContent.IndexOf($marker, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
-        Info "TRAE Global Rule 已包含 TiMEM 标记: $instructionPath"
-        return $true
-      }
+    $settled = Update-TiMEMInstructionContent $existingContent
+    if ($settled.Action -eq "Current") {
+      Info "TRAE Global Rule 已是当前 TiMEM 指令: $instructionPath"
+      return $true
+    }
+    if ($settled.Action -eq "Custom") {
+      Info "TRAE Global Rule 含有自定义 TiMEM 标记，保留原文件: $instructionPath"
+      return $true
+    }
+    if ($settled.Action -eq "Replaced") {
+      Write-Utf8NoBom $instructionPath $settled.Content
+      Success "已替换旧 TiMEM 指令: $instructionPath"
+      return $true
     }
 
     $newLine = if ($existingContent.Contains("`r`n")) { "`r`n" } else { "`n" }
@@ -508,16 +546,20 @@ function Ensure-AgentInstruction($agent) {
     }
     New-Item -ItemType Directory -Path $instructionDirectory -Force | Out-Null
     $existingContent = if (Test-Path -LiteralPath $instructionPath) { [IO.File]::ReadAllText($instructionPath) } else { "" }
-
-    $hasTiMEMMarker = $false
-    foreach ($marker in $TIMEM_INSTRUCTION_MARKERS) {
-      if ($existingContent.IndexOf($marker, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
-        Info "Agent 指令已包含 TiMEM 标记: $instructionPath"
-        $hasTiMEMMarker = $true
-        break
-      }
+    $settled = Update-TiMEMInstructionContent $existingContent
+    if ($settled.Action -eq "Current") {
+      Info "Agent 指令已是当前 TiMEM 指令: $instructionPath"
+      continue
     }
-    if ($hasTiMEMMarker) { continue }
+    if ($settled.Action -eq "Custom") {
+      Info "Agent 指令含有自定义 TiMEM 标记，保留原文件: $instructionPath"
+      continue
+    }
+    if ($settled.Action -eq "Replaced") {
+      Write-Utf8NoBom $instructionPath $settled.Content
+      Success "已替换旧 TiMEM 指令: $instructionPath"
+      continue
+    }
 
     $newLine = if ($existingContent.Contains("`r`n")) { "`r`n" } else { "`n" }
     $updatedContent = if ([string]::IsNullOrEmpty($existingContent)) {

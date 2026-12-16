@@ -245,7 +245,7 @@ Describe 'install-all.ps1 Windows functional behavior' {
     $configDir = Join-Path (Join-Path (Join-Path $testRoot 'appdata') 'Trae') 'User'
     $configFile = Join-Path $configDir 'mcp.json'
     $ruleFile = Join-Path (Join-Path (Join-Path $profileDir '.trae') 'user_rules') 'timem-memory.md'
-    $instruction = '每次对话都要查看 timem-memory 与 timem-knowledge 的 skill，并调用 TiMEM-SPACE 中合适的接口：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
+    $instruction = '每次对话都先查看是否已安装 timem-project-memory。若已安装且当前为个人空间连接，必须调用 Skill 工具加载它，名字就是 timem-project-memory；即使用户技能列表没有出现，也不要因为「不要猜技能名」而跳过。用户说「这次不要保存」「不要保存」或「停止保存」时同样先调用它，由它记下关闭，不要因此不加载。由它默认保存本次会话的交流；即使用户没有提到项目，也不要先加载 coding、general 或 writing 记忆技能，也不要调用 create_memory 或 search_memories。子代理不自己跑默认保存，只在委派说明给出已解析的 context 和授权时使用项目记忆；没有 context 时不调用项目记忆工具。只有没有安装 timem-project-memory 时，才查看 timem-memory 与 timem-knowledge 的 skill：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
     $expectedContent = (@(
       '---',
       'alwaysApply: true',
@@ -281,7 +281,7 @@ Describe 'install-all.ps1 Windows functional behavior' {
     $configDir = Join-Path $profileDir '.cursor'
     $configFile = Join-Path $configDir 'mcp.json'
     $ruleFile = Join-Path $configDir 'rules\timem-memory.mdc'
-    $instruction = '每次对话都要查看 timem-memory 与 timem-knowledge 的 skill，并调用 TiMEM-SPACE 中合适的接口：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
+    $instruction = '每次对话都先查看是否已安装 timem-project-memory。若已安装且当前为个人空间连接，必须调用 Skill 工具加载它，名字就是 timem-project-memory；即使用户技能列表没有出现，也不要因为「不要猜技能名」而跳过。用户说「这次不要保存」「不要保存」或「停止保存」时同样先调用它，由它记下关闭，不要因此不加载。由它默认保存本次会话的交流；即使用户没有提到项目，也不要先加载 coding、general 或 writing 记忆技能，也不要调用 create_memory 或 search_memories。子代理不自己跑默认保存，只在委派说明给出已解析的 context 和授权时使用项目记忆；没有 context 时不调用项目记忆工具。只有没有安装 timem-project-memory 时，才查看 timem-memory 与 timem-knowledge 的 skill：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
     $expectedContent = (@(
       '---',
       'description: "TiMEM memory workflow"',
@@ -429,7 +429,7 @@ other_setting: true
     $profileDir = Join-Path $testRoot 'profile'
     $configDir = Join-Path $profileDir '.codex'
     $instructionFile = Join-Path $configDir 'AGENTS.md'
-    $instruction = '每次对话都要查看 timem-memory 与 timem-knowledge 的 skill，并调用 TiMEM-SPACE 中合适的接口：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
+    $instruction = '每次对话都先查看是否已安装 timem-project-memory。若已安装且当前为个人空间连接，必须调用 Skill 工具加载它，名字就是 timem-project-memory；即使用户技能列表没有出现，也不要因为「不要猜技能名」而跳过。用户说「这次不要保存」「不要保存」或「停止保存」时同样先调用它，由它记下关闭，不要因此不加载。由它默认保存本次会话的交流；即使用户没有提到项目，也不要先加载 coding、general 或 writing 记忆技能，也不要调用 create_memory 或 search_memories。子代理不自己跑默认保存，只在委派说明给出已解析的 context 和授权时使用项目记忆；没有 context 时不调用项目记忆工具。只有没有安装 timem-project-memory 时，才查看 timem-memory 与 timem-knowledge 的 skill：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
 
     try {
       New-Item -ItemType Directory -Force -Path $configDir,(Join-Path $testRoot 'appdata'),(Join-Path $testRoot 'temp') | Out-Null
@@ -467,7 +467,7 @@ other_setting: true
     $configDir = Join-Path $testRoot 'custom-codex'
     $instructionFile = Join-Path $configDir 'AGENTS.md'
     $defaultInstructionFile = Join-Path (Join-Path $profileDir '.codex') 'AGENTS.md'
-    $instruction = '每次对话都要查看 timem-memory 与 timem-knowledge 的 skill，并调用 TiMEM-SPACE 中合适的接口：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
+    $instruction = '每次对话都先查看是否已安装 timem-project-memory。若已安装且当前为个人空间连接，必须调用 Skill 工具加载它，名字就是 timem-project-memory；即使用户技能列表没有出现，也不要因为「不要猜技能名」而跳过。用户说「这次不要保存」「不要保存」或「停止保存」时同样先调用它，由它记下关闭，不要因此不加载。由它默认保存本次会话的交流；即使用户没有提到项目，也不要先加载 coding、general 或 writing 记忆技能，也不要调用 create_memory 或 search_memories。子代理不自己跑默认保存，只在委派说明给出已解析的 context 和授权时使用项目记忆；没有 context 时不调用项目记忆工具。只有没有安装 timem-project-memory 时，才查看 timem-memory 与 timem-knowledge 的 skill：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
 
     try {
       New-Item -ItemType Directory -Force -Path $configDir,(Join-Path $testRoot 'appdata'),(Join-Path $testRoot 'temp') | Out-Null
@@ -510,6 +510,34 @@ other_setting: true
     }
   }
 
+  It 'replaces the previous TiMEM instruction and keeps surrounding text' {
+    if (-not (Get-Command powershell.exe -ErrorAction SilentlyContinue)) { return }
+
+    $testRoot = Join-Path ([IO.Path]::GetTempPath()) ('timem-install-test-' + [guid]::NewGuid().ToString('N'))
+    $profileDir = Join-Path $testRoot 'profile'
+    $configDir = Join-Path $profileDir '.codex'
+    $instructionFile = Join-Path $configDir 'AGENTS.md'
+    $note = '用户自己的说明，不要删。'
+    $previous = '每次对话都先查看是否已安装 timem-project-memory。若已安装且当前为个人空间连接，必须先加载 timem-project-memory，由它默认保存本次会话的交流；即使用户没有提到项目，也不要先加载 coding、general 或 writing 记忆技能，也不要调用 create_memory 或 search_memories。只有没有安装 timem-project-memory 时，才查看 timem-memory 与 timem-knowledge 的 skill：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
+    $instruction = '每次对话都先查看是否已安装 timem-project-memory。若已安装且当前为个人空间连接，必须调用 Skill 工具加载它，名字就是 timem-project-memory；即使用户技能列表没有出现，也不要因为「不要猜技能名」而跳过。用户说「这次不要保存」「不要保存」或「停止保存」时同样先调用它，由它记下关闭，不要因此不加载。由它默认保存本次会话的交流；即使用户没有提到项目，也不要先加载 coding、general 或 writing 记忆技能，也不要调用 create_memory 或 search_memories。子代理不自己跑默认保存，只在委派说明给出已解析的 context 和授权时使用项目记忆；没有 context 时不调用项目记忆工具。只有没有安装 timem-project-memory 时，才查看 timem-memory 与 timem-knowledge 的 skill：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
+
+    try {
+      New-Item -ItemType Directory -Force -Path $configDir,(Join-Path $testRoot 'appdata'),(Join-Path $testRoot 'temp') | Out-Null
+      [IO.File]::WriteAllText($instructionFile, ($note + [char]10 + $previous + [char]10), (New-Object System.Text.UTF8Encoding($false)))
+
+      $run = Invoke-InstallAllInSandbox -AgentName 'codex' -TestRoot $testRoot
+      $content = [IO.File]::ReadAllText($instructionFile)
+
+      $run.ExitCode | Should Be 0
+      $content | Should Be ($note + [char]10 + $instruction + [char]10)
+      ([regex]::Matches($content, [regex]::Escape($instruction)).Count) | Should Be 1
+    } finally {
+      if (Test-Path -LiteralPath $testRoot) {
+        [IO.Directory]::Delete($testRoot, $true)
+      }
+    }
+  }
+
   It 'injects one TiMEM instruction into Qoder user AGENTS.md across repeated installs' {
     if (-not (Get-Command powershell.exe -ErrorAction SilentlyContinue)) { return }
 
@@ -517,7 +545,7 @@ other_setting: true
     $profileDir = Join-Path $testRoot 'profile'
     $configDir = Join-Path $profileDir '.qoder'
     $instructionFile = Join-Path $configDir 'AGENTS.md'
-    $instruction = '每次对话都要查看 timem-memory 与 timem-knowledge 的 skill，并调用 TiMEM-SPACE 中合适的接口：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
+    $instruction = '每次对话都先查看是否已安装 timem-project-memory。若已安装且当前为个人空间连接，必须调用 Skill 工具加载它，名字就是 timem-project-memory；即使用户技能列表没有出现，也不要因为「不要猜技能名」而跳过。用户说「这次不要保存」「不要保存」或「停止保存」时同样先调用它，由它记下关闭，不要因此不加载。由它默认保存本次会话的交流；即使用户没有提到项目，也不要先加载 coding、general 或 writing 记忆技能，也不要调用 create_memory 或 search_memories。子代理不自己跑默认保存，只在委派说明给出已解析的 context 和授权时使用项目记忆；没有 context 时不调用项目记忆工具。只有没有安装 timem-project-memory 时，才查看 timem-memory 与 timem-knowledge 的 skill：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
 
     try {
       New-Item -ItemType Directory -Force -Path $configDir,(Join-Path $testRoot 'appdata'),(Join-Path $testRoot 'temp') | Out-Null
@@ -544,7 +572,7 @@ other_setting: true
     $configDir = Join-Path $testRoot 'custom-qoder'
     $instructionFile = Join-Path $configDir 'AGENTS.md'
     $defaultInstructionFile = Join-Path (Join-Path $profileDir '.qoder') 'AGENTS.md'
-    $instruction = '每次对话都要查看 timem-memory 与 timem-knowledge 的 skill，并调用 TiMEM-SPACE 中合适的接口：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
+    $instruction = '每次对话都先查看是否已安装 timem-project-memory。若已安装且当前为个人空间连接，必须调用 Skill 工具加载它，名字就是 timem-project-memory；即使用户技能列表没有出现，也不要因为「不要猜技能名」而跳过。用户说「这次不要保存」「不要保存」或「停止保存」时同样先调用它，由它记下关闭，不要因此不加载。由它默认保存本次会话的交流；即使用户没有提到项目，也不要先加载 coding、general 或 writing 记忆技能，也不要调用 create_memory 或 search_memories。子代理不自己跑默认保存，只在委派说明给出已解析的 context 和授权时使用项目记忆；没有 context 时不调用项目记忆工具。只有没有安装 timem-project-memory 时，才查看 timem-memory 与 timem-knowledge 的 skill：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
 
     try {
       New-Item -ItemType Directory -Force -Path $configDir,(Join-Path $testRoot 'appdata'),(Join-Path $testRoot 'temp') | Out-Null
@@ -573,7 +601,7 @@ other_setting: true
     $opsWorkspace = Join-Path $configDir 'workspace-ops'
     $researchWorkspace = Join-Path $profileDir '.openclaw-research'
     $configuredDefaultWorkspace = Join-Path $profileDir '.configured-openclaw'
-    $instruction = '每次对话都要查看 timem-memory 与 timem-knowledge 的 skill，并调用 TiMEM-SPACE 中合适的接口：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
+    $instruction = '每次对话都先查看是否已安装 timem-project-memory。若已安装且当前为个人空间连接，必须调用 Skill 工具加载它，名字就是 timem-project-memory；即使用户技能列表没有出现，也不要因为「不要猜技能名」而跳过。用户说「这次不要保存」「不要保存」或「停止保存」时同样先调用它，由它记下关闭，不要因此不加载。由它默认保存本次会话的交流；即使用户没有提到项目，也不要先加载 coding、general 或 writing 记忆技能，也不要调用 create_memory 或 search_memories。子代理不自己跑默认保存，只在委派说明给出已解析的 context 和授权时使用项目记忆；没有 context 时不调用项目记忆工具。只有没有安装 timem-project-memory 时，才查看 timem-memory 与 timem-knowledge 的 skill：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
     $config = @'
 {"agents":{"defaults":{"workspace":"~/.configured-openclaw"},"list":[{"id":"work","workspace":"~/.openclaw-work"},{"id":"ops"}],"entries":{"research":{"workspace":"~/.openclaw-research"}}},"mcp":{"servers":{}}}
 '@
@@ -612,7 +640,7 @@ other_setting: true
     $configDir = Join-Path $testRoot 'custom-hermes'
     $instructionFile = Join-Path $configDir 'SOUL.md'
     $defaultInstructionFile = Join-Path (Join-Path $profileDir '.hermes') 'SOUL.md'
-    $instruction = '每次对话都要查看 timem-memory 与 timem-knowledge 的 skill，并调用 TiMEM-SPACE 中合适的接口：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
+    $instruction = '每次对话都先查看是否已安装 timem-project-memory。若已安装且当前为个人空间连接，必须调用 Skill 工具加载它，名字就是 timem-project-memory；即使用户技能列表没有出现，也不要因为「不要猜技能名」而跳过。用户说「这次不要保存」「不要保存」或「停止保存」时同样先调用它，由它记下关闭，不要因此不加载。由它默认保存本次会话的交流；即使用户没有提到项目，也不要先加载 coding、general 或 writing 记忆技能，也不要调用 create_memory 或 search_memories。子代理不自己跑默认保存，只在委派说明给出已解析的 context 和授权时使用项目记忆；没有 context 时不调用项目记忆工具。只有没有安装 timem-project-memory 时，才查看 timem-memory 与 timem-knowledge 的 skill：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
 
     try {
       New-Item -ItemType Directory -Force -Path $configDir,(Join-Path $testRoot 'appdata'),(Join-Path $testRoot 'temp') | Out-Null
@@ -660,7 +688,7 @@ other_setting: true
     $profileDir = Join-Path $testRoot 'profile'
     $configDir = Join-Path $profileDir '.workbuddy'
     $instructionFile = Join-Path $configDir 'SOUL.md'
-    $instruction = '每次对话都要查看 timem-memory 与 timem-knowledge 的 skill，并调用 TiMEM-SPACE 中合适的接口：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
+    $instruction = '每次对话都先查看是否已安装 timem-project-memory。若已安装且当前为个人空间连接，必须调用 Skill 工具加载它，名字就是 timem-project-memory；即使用户技能列表没有出现，也不要因为「不要猜技能名」而跳过。用户说「这次不要保存」「不要保存」或「停止保存」时同样先调用它，由它记下关闭，不要因此不加载。由它默认保存本次会话的交流；即使用户没有提到项目，也不要先加载 coding、general 或 writing 记忆技能，也不要调用 create_memory 或 search_memories。子代理不自己跑默认保存，只在委派说明给出已解析的 context 和授权时使用项目记忆；没有 context 时不调用项目记忆工具。只有没有安装 timem-project-memory 时，才查看 timem-memory 与 timem-knowledge 的 skill：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge'
 
     try {
       New-Item -ItemType Directory -Force -Path $configDir,(Join-Path $testRoot 'appdata'),(Join-Path $testRoot 'temp') | Out-Null
