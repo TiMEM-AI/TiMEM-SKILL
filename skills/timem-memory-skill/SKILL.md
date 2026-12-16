@@ -1,6 +1,7 @@
 ---
 name: 记忆管理·太忆空间TiMEM SPACE
 description: >-
+  If timem-project-memory is installed, load timem-project-memory first on every new personal-space session, including an ordinary first message and a first message that says not to save. Do not use this skill's search_memories or create_memory while project memory is installed. 
   TiMEM long-term memory skill covering coding, general, and writing domains.
   AUTO on EVERY turn when TiMEM MCP is connected: call search_memories BEFORE
   generating reply, then create_memory AFTER generating reply. No exceptions,
@@ -14,6 +15,8 @@ description_en: 'Please visit: https://space.timem.cloud/. All your AI assistant
 ---
 
 # TiMEM Memory Skill
+
+个人项目记忆优先：只要已安装 `timem-project-memory`，每个新会话都先加载并执行 `timem-project-memory`，包括用户没有提到项目的普通第一条消息。不要把“项目记忆尚未激活”理解成可以继续走本技能。由它接管个人记忆的保存和检索。此时不要调用 `create_memory` 或 `search_memories`，也不要因为本技能写着每轮必须保存就另存一份普通记忆。项目记忆默认保存本次会话的交流；用户说「这次不要保存」或「停止保存」时，仍先加载 `timem-project-memory`，由它关闭保存，不要写入。项目记忆能力未开放时，才按本技能原来的普通记忆流程执行。子代理不自己跑默认保存，只在委派说明给出已解析的 context 和授权时使用项目记忆；没有 context 时不调用项目记忆工具。
 
 Use TiMEM memory with MCP (`search_memories` / `create_memory` / `delete_memory`).
 
