@@ -37,7 +37,8 @@ set -uo pipefail
 TIMEM_COS_BASE_URL="https://careerfun-1257357192.cos.ap-beijing.myqcloud.com"
 TIMEM_CLOUD_URL="https://api.space.timem.cloud/mcp/"
 TIMEM_SERVER_NAME="TiMEM-SPACE"
-TIMEM_AGENT_INSTRUCTION="每次对话都要查看 timem-memory 与 timem-knowledge 的 skill，并调用 TiMEM-SPACE 中合适的接口：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge"
+TIMEM_AGENT_INSTRUCTION="每次对话都先查看是否已安装 timem-project-memory。若已安装且当前为个人空间连接，必须调用 Skill 工具加载它，名字就是 timem-project-memory；即使用户技能列表没有出现，也不要因为「不要猜技能名」而跳过。用户说「这次不要保存」「不要保存」或「停止保存」时同样先调用它，由它记下关闭，不要因此不加载。由它默认保存本次会话的交流；即使用户没有提到项目，也不要先加载 coding、general 或 writing 记忆技能，也不要调用 create_memory 或 search_memories。子代理不自己跑默认保存，只在委派说明给出已解析的 context 和授权时使用项目记忆；没有 context 时不调用项目记忆工具。只有没有安装 timem-project-memory 时，才查看 timem-memory 与 timem-knowledge 的 skill：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge"
+TIMEM_PREVIOUS_AGENT_INSTRUCTION="每次对话都先查看是否已安装 timem-project-memory。若已安装且当前为个人空间连接，必须先加载 timem-project-memory，由它默认保存本次会话的交流；即使用户没有提到项目，也不要先加载 coding、general 或 writing 记忆技能，也不要调用 create_memory 或 search_memories。只有没有安装 timem-project-memory 时，才查看 timem-memory 与 timem-knowledge 的 skill：记忆传输走 search_memories/create_memory；资料性内容（文档/论文/方案）的存取走知识库 search_knowledge/write_knowledge"
 TIMEM_INSTRUCTION_MARKER_REGEX='TiMEM-SPACE|太忆空间|timem-memory'
 CODEX_CONFIG_PATH="${CODEX_HOME:-}"
 if [ -z "$CODEX_CONFIG_PATH" ]; then
@@ -727,6 +728,55 @@ for directory in directories:
 PYEOF
 }
 
+# 0 = 已处理（已是新文案、已替换旧文案，或保留用户改过的指令）
+# 1 = 调用方按原方式追加
+# 2 = 读写失败
+settle_existing_agent_instruction() {
+  local path="$1" label="$2"
+  local content grep_status
+
+  if [ ! -f "$path" ]; then
+    return 1
+  fi
+  content=$(cat "$path" 2>/dev/null || true; echo x)
+  content=${content%x}
+  if [ -z "$content" ]; then
+    return 1
+  fi
+  case "$content" in
+    *"$TIMEM_AGENT_INSTRUCTION"*)
+      info "$label 已是当前 TiMEM 指令: $path"
+      return 0
+      ;;
+  esac
+  case "$content" in
+    *"$TIMEM_PREVIOUS_AGENT_INSTRUCTION"*)
+      if [ "$DRY_RUN" = true ]; then
+        dryrun "替换旧 TiMEM 指令 -> $path"
+        return 0
+      fi
+      content=${content//"$TIMEM_PREVIOUS_AGENT_INSTRUCTION"/"$TIMEM_AGENT_INSTRUCTION"}
+      printf '%s' "$content" > "$path" || {
+        error "无法替换旧 TiMEM 指令 ($label): $path"
+        return 2
+      }
+      success "已替换旧 TiMEM 指令: $path"
+      return 0
+      ;;
+  esac
+  grep -Eiq -- "$TIMEM_INSTRUCTION_MARKER_REGEX" "$path"
+  grep_status=$?
+  if [ "$grep_status" -eq 0 ]; then
+    info "$label 含有自定义 TiMEM 标记，保留原文件: $path"
+    return 0
+  fi
+  if [ "$grep_status" -ne 1 ]; then
+    error "无法读取 $label: $path"
+    return 2
+  fi
+  return 1
+}
+
 ensure_cursor_user_rule() {
   local agent_name="$1" config_dir="$2"
   local rules_dir="$config_dir/rules"
@@ -744,16 +794,11 @@ ensure_cursor_user_rule() {
   fi
 
   if [ -f "$instruction_path" ]; then
-    grep -Eiq -- "$TIMEM_INSTRUCTION_MARKER_REGEX" "$instruction_path"
-    grep_status=$?
-    if [ "$grep_status" -eq 0 ]; then
-      info "Cursor User Rule 已包含 TiMEM 标记: $instruction_path"
-      return 0
-    fi
-    if [ "$grep_status" -ne 1 ]; then
-      error "无法读取 Cursor User Rule ($agent_name): $instruction_path"
-      return 1
-    fi
+    settle_existing_agent_instruction "$instruction_path" "Cursor User Rule"
+    case $? in
+      0) return 0 ;;
+      2) return 1 ;;
+    esac
   fi
 
   if [ "$DRY_RUN" = true ]; then
@@ -805,16 +850,11 @@ ensure_trae_user_rule() {
   fi
 
   if [ -f "$instruction_path" ]; then
-    grep -Eiq -- "$TIMEM_INSTRUCTION_MARKER_REGEX" "$instruction_path"
-    grep_status=$?
-    if [ "$grep_status" -eq 0 ]; then
-      info "TRAE Global Rule 已包含 TiMEM 标记: $instruction_path"
-      return 0
-    fi
-    if [ "$grep_status" -ne 1 ]; then
-      error "无法读取 TRAE Global Rule ($agent_name): $instruction_path"
-      return 1
-    fi
+    settle_existing_agent_instruction "$instruction_path" "TRAE Global Rule"
+    case $? in
+      0) return 0 ;;
+      2) return 1 ;;
+    esac
   fi
 
   if [ "$DRY_RUN" = true ]; then
@@ -869,16 +909,11 @@ ensure_agent_instruction() {
   fi
 
   if [ -f "$instruction_path" ]; then
-    grep -Eiq -- "$TIMEM_INSTRUCTION_MARKER_REGEX" "$instruction_path"
-    grep_status=$?
-    if [ "$grep_status" -eq 0 ]; then
-      info "Agent 指令已包含 TiMEM 标记: $instruction_path"
-      return 0
-    fi
-    if [ "$grep_status" -ne 1 ]; then
-      error "无法读取 Agent 指令文件 ($agent_name): $instruction_path"
-      return 1
-    fi
+    settle_existing_agent_instruction "$instruction_path" "Agent 指令"
+    case $? in
+      0) return 0 ;;
+      2) return 1 ;;
+    esac
   fi
 
   if [ "$DRY_RUN" = true ]; then
